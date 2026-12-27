@@ -10,7 +10,8 @@ void v4nishLoader::loader::load(const int if_index)
         v4nish_bpf__open_and_load(), &v4nish_bpf__destroy);
     if (skeleton == nullptr)
     {
-        throw std::runtime_error("Could not load program.");
+        throw std::system_error(
+            errno, std::generic_category(), "bpf__open_and_load failed.");
     }
     const auto * program = skeleton->progs.v4nish;
     if (std::string(bpf_program__name(program)) != V4NISH_BPF_PROGRAM_NAME)
@@ -24,7 +25,7 @@ void v4nishLoader::loader::load(const int if_index)
         throw std::system_error(
             errno, std::generic_category(), "bpf_prog_attach failed.");
     }
-    BOOST_LOG_TRIVIAL(info) << "Program attched.";
+    BOOST_LOG_TRIVIAL(info) << "Program attached.";
 }
 
 void v4nishLoader::loader::unload(const int if_index)

@@ -5,7 +5,9 @@
 #ifndef LOADER_HPP
 #define LOADER_HPP
 
+#include <array>
 #include <system_error>
+#include <stdexcept>
 #include <cerrno>
 #include <boost/log/trivial.hpp>
 #include <boost/scope/unique_fd.hpp>

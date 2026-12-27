@@ -4,8 +4,10 @@
 
 #include <iostream>
 #include <limits>
+#include <span>
 #include <stdexcept>
 #include <cstdint>
+#include <cstdlib>
 #include <boost/log/trivial.hpp>
 #include <boost/version.hpp>
 #include "configuration.hpp"
@@ -32,7 +34,7 @@ int main(int argc, char * argv[]) // NOLINT(bugprone-exception-escape)
             << LIBBPF_MINOR_VERSION;
 
         const auto if_index = PosixWrapper::if_nametoindex(device);
-        if (if_index >= std::numeric_limits<int>::max())
+        if (if_index > std::numeric_limits<int>::max())
         {
             throw std::runtime_error("Interface index too big.");
         }
