@@ -1,0 +1,38 @@
+[Unit]
+Description=v4nish %I
+Documentation=https://codeberg.org/mark22k/v4nish
+
+[Service]
+RemoveIPC=true
+DynamicUser=true
+NoNewPrivileges=true
+SystemCallArchitectures=native
+MemoryDenyWriteExecute=true
+LockPersonality=true
+RestrictNamespaces=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_NETLINK
+RestrictRealtime=true
+ProtectKernelTunables=true
+ProtectHostname=true
+ProtectHome=true
+ProtectProc=ptraceable
+ProtectSystem=strict
+ProtectClock=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectKernelModules=true
+PrivateTmp=true
+ProcSubset=pid
+SystemCallFilter=~@clock @cpu-emulation @debug @module @mount @obsolete @raw-io @reboot @resources @swap
+
+CapabilityBoundingSet=CAP_SYS_ADMIN CAP_NET_ADMIN CAP_BPF
+AmbientCapabilities=CAP_SYS_ADMIN CAP_NET_ADMIN CAP_BPF
+
+RemainAfterExit=yes
+ExecStart=/usr/bin/v4nish --device "%i" --action load
+ExecStop=/usr/bin/v4nish --device "%i" --action unload
+Restart=on-failure
+TimeoutStopSec=5
+
+[Install]
+WantedBy=multi-user.target

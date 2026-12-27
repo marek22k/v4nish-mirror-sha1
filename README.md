@@ -17,7 +17,7 @@ Usage: v4nish [configuration]
 
 Configuration:
   --help                  Help screen
-  --log-level arg (=info) Log level. Valid options are trace, debug, info, 
+  --log-level arg (=info) Log level. Valid options are trace, debug, info,
                           warning, error and fatal. Defaults to info.
   --action arg            Action. Valid options are LOAD and UNLOAD. Required.
   --device arg            Device. Required.
@@ -36,6 +36,5 @@ sudo apt-get -y install bpftool clang libbpf-dev
 ```
 
 ```
-export PATH="$PATH:/usr/sbin" # for bpftool
 make
 ```

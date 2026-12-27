@@ -33,6 +33,9 @@ coverage: setupcoverage test
 install: setup compile
 	meson install -C build
 
+debian:
+	dpkg-buildpackage -b
+
 check: flawfinder cppcheck scanbuild clangtidy lizard reuse mdl
 
 cppcheck: setup

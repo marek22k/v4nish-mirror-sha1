@@ -1,0 +1,23 @@
+# SPDX-FileCopyrightText: 2026 Marek Küthe <m.k@mk16.de>
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+Source: v4nish
+Section: net
+Priority: optional
+Maintainer: Marek Küthe <m.k@mk16.de>
+Rules-Requires-Root: no
+Build-Depends:
+ debhelper-compat (= 13),
+Standards-Version: 4.6.2
+Homepage: https://codeberg.org/mark22k/v4nish
+Vcs-Browser: https://codeberg.org/mark22k/v4nish
+Vcs-Git: https://codeberg.org/mark22k/v4nish.git
+
+Package: v4nish
+Architecture: any
+Multi-Arch: foreign
+Depends:
+ ${shlibs:Depends},
+ ${misc:Depends},
+Description: An eBPF program with a loader that registers a TC hook on an interface, which drops IPv4 traffic.

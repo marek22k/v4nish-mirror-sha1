@@ -6,6 +6,7 @@
 #define LOADER_HPP
 
 #include <array>
+#include <string_view>
 #include <system_error>
 #include <stdexcept>
 #include <cerrno>

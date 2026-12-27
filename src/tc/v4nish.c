@@ -10,16 +10,16 @@
 #include <bpf/bpf_endian.h> /* bpf_htons */
 #include <bpf/bpf_helpers.h> /* SEC */
 
-SEC("tc")
+SEC("tcx/ingress")
 
 int v4nish(const struct __sk_buff * skb)
 {
     if (skb->protocol == bpf_htons(ETH_P_IP))
     {
-        return TC_ACT_SHOT;
+        return TCX_DROP;
     }
 
-    return TC_ACT_UNSPEC;
+    return TCX_NEXT;
 }
 
 const char LICENSE[] SEC("license") = "GPL-3.0-or-later";

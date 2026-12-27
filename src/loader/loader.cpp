@@ -14,7 +14,7 @@ void v4nishLoader::loader::load(const int if_index)
             errno, std::generic_category(), "bpf__open_and_load failed.");
     }
     const auto * program = skeleton->progs.v4nish;
-    if (std::string(bpf_program__name(program)) != V4NISH_BPF_PROGRAM_NAME)
+    if (std::string_view(bpf_program__name(program)) != V4NISH_BPF_PROGRAM_NAME)
     {
         throw std::runtime_error("Wrong program loaded.");
     }
@@ -65,7 +65,8 @@ void v4nishLoader::loader::unload(const int if_index)
                                         "bpf_obj_get_info_by_fd failed.");
             }
 
-            if (std::string(info.name) == V4NISH_BPF_PROGRAM_NAME)
+            if (std::string_view(std::data(info.name)) ==
+                V4NISH_BPF_PROGRAM_NAME)
             {
                 if (bpf_prog_detach2(prog_fd.get(), if_index, BPF_TCX_INGRESS) <
                     0)

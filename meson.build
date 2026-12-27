@@ -37,14 +37,14 @@ loader_headers = files(
     'src/loader/configuration.hpp',
     'src/loader/posix_wrapper.hpp'
 )
-tc_sources = files(
+tc_source = files(
     'src/tc/v4nish.c'
 )
 markdown_files = files(
     'README.md'
 )
 all_loader_sources = loader_main_file + loader_sources + loader_headers
-all_sources = all_loader_sources + tc_sources
+all_sources = all_loader_sources + tc_source
 
 if get_option('native')
     native_flags = ['-march=native', '-mtune=native']
@@ -82,62 +82,62 @@ boost_dep = dependency('boost', modules: ['log', 'program_options'], required: t
 bpf_dep = dependency('libbpf', required: true, include_type: 'system')
 
 clang = find_program('clang', required: true)
-bpftool = find_program('bpftool', required: true)
+bpftool = find_program('bpftool', dirs: ['/usr/sbin'], required: true)
 bpf_skeletons = []
-foreach file : tc_sources
-    clang_flags = []
+clang_flags = [
+    '-Wall', '-Werror', '-Wpedantic',
+    '-Wformat=2', '-Wconversion', '-Wsign-conversion',
+    '-fstrict-flex-arrays=3'
+]
+bpf_target = host_machine.endian() == 'little' ? 'bpfel' : 'bpfeb'
 
-    # https://github.com/systemd/systemd/blob/5a904378e13220b5f36a6b17f9530d8cb3387afa/src/core/bpf/meson.build
-    if not meson.is_cross_build()
-        multiarch_cmd = run_command(cpp_compiler.cmd_array(), '-print-multiarch', check: true)
-        multiarch = multiarch_cmd.stdout().strip()
+if not meson.is_cross_build()
+    triple = run_command(clang, '-dumpmachine', check: true).stdout().strip()
+    multiarch = triple.replace('-pc-', '-').replace('-unknown-', '-')
+    arch_inc = '/usr/include' / multiarch
 
-        arch_inc = '/usr/include' / multiarch_cmd.stdout().strip()
-        if multiarch != '' and fs.is_dir(arch_inc)
-            clang_flags += ['-idirafter', arch_inc]
-        endif
+    if fs.is_dir(arch_inc)
+        clang_flags += ['-idirafter', arch_inc]
     endif
+endif
 
-    bpf_target = host_machine.endian() == 'little' ? 'bpfel' : 'bpfeb'
+bpf_object = custom_target(
+    input: tc_source,
+    output: '@BASENAME@.bpf.o',
+    depfile: '@BASENAME@.bpf.o.d',
+    command: [
+        clang,
+        '-g', '-O2', '--target=' + bpf_target,
+        '-mcpu=v3',
+        '-MD', '-MF', '@DEPFILE@',
+        '-c', '@INPUT@',
+        '-o', '@OUTPUT@',
+    ] + clang_flags,
+)
+bpf_skeleton = custom_target(
+    input: bpf_object,
+    build_subdir: 'bpf_skeletons/bpf_skeletons',
+    output: '@BASENAME@.skel.h',
+    capture: true,
+    command: [
+        bpftool,
+        'gen',
+        'skeleton',
+        '@INPUT@'
+    ]
+)
+bpf_skeleton_dep = declare_dependency(
+    sources: bpf_skeleton
+)
 
-    bpf_object = custom_target(
-        input: file,
-        output: '@BASENAME@.bpf.o',
-        depfile: '@BASENAME@.bpf.o.d',
-        command: [
-            clang,
-            '-g', '-O2', '--target=' + bpf_target,
-            '-mcpu=v3',
-            '-Wall', '-Werror', '-Wpedantic',
-            '-MD', '-MF', '@DEPFILE@',
-            '-c', '@INPUT@',
-            '-o', '@OUTPUT@',
-        ] + clang_flags,
-    )
-    bpf_skeleton = custom_target(
-        input: bpf_object,
-        build_subdir: 'bpf_skeletons/bpf_skeletons',
-        output: '@BASENAME@.skel.h',
-        capture: true,
-        command: [
-            bpftool,
-            'gen',
-            'skeleton',
-            '@INPUT@'
-        ]
-    )
-    bpf_skeletons += declare_dependency(
-        sources: bpf_skeleton
-    )
-endforeach
-bpf_skeletons_inc_dir = include_directories('bpf_skeletons/', is_system: true)
+bpf_skeleton_inc_dir = include_directories('bpf_skeletons/', is_system: true)
 
 clangformat = find_program('clang-format', required: false)
 if clangformat.found()
     run_target('clangformat-for-tc', command: [
         clangformat,
         '-i',
-        tc_sources
+        tc_source
     ])
 endif
 
@@ -226,12 +226,19 @@ if reuse.found()
     ])
 endif
 
+if get_option('install_systemd_unit')
+    install_data(
+        'systemd/v4nish@.service',
+        install_dir: 'lib/systemd/system'
+    )
+endif
+
 deps = [boost_dep, bpf_dep]
 
 executable(
     'v4nish',
     loader_sources + loader_main_file,
-    dependencies: deps + bpf_skeletons,
-    include_directories: bpf_skeletons_inc_dir,
+    dependencies: deps + bpf_skeleton_dep,
+    include_directories: bpf_skeleton_inc_dir,
     install : true
 )
